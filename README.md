@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CivicPulse — AI-Powered Infrastructure Management Platform
 
-## Getting Started
+CivicPulse is a production-grade civic infrastructure reporting, triage, field maintenance, and municipal operations platform built with Next.js, TypeScript, Tailwind CSS, Prisma, and OpenStreetMap/Leaflet.
 
-First, run the development server:
+## Key Features
+- **Citizen Portal (`/citizen`, `/citizen/report`):** Register/login, submit infrastructure reports with photo uploads, GPS / interactive map pin selection, automatic AI categorization & duplicate detection, real-time status tracking, and notifications.
+- **Maintenance Staff Console (`/staff`):** View assigned tasks on a list and interactive map, update repair status (`IN_PROGRESS`, `COMPLETED_PENDING_VERIFICATION`), add field notes, and upload completion verification photographs.
+- **Operations Administration Center (`/admin`):** KPI dashboard, incident filtering & search, staff dispatch, priority/severity overrides, completion photo verification & closure, AI geographic hotspot clustering, analytics, and user/staff management.
+- **AI Intelligence Layer (`src/lib/ai.ts`):** Uses OpenAI (`OPENAI_API_KEY`) when configured, with a transparent deterministic NLP + Haversine geospatial duplicate detection + grid hotspot clustering fallback when external keys are absent.
 
+## Architecture & Database Note
+- **Local / Verification:** Uses SQLite (`prisma/schema.prisma`) via Prisma ORM for zero-dependency relational persistence, migrations, and end-to-end testing.
+- **Production / Docker:** Uses PostgreSQL 16 (`prisma/schema.postgres.prisma` + `docker-compose.yml`).
+
+## Quick Start (Local)
 ```bash
+npm install --legacy-peer-deps
+cp .env.example .env
+npx prisma generate
+npx prisma db push
+npx tsx prisma/seed.ts
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo Accounts (Password: `CivicPulse123!`)
+- **Citizen:** `alex.citizen@example.com`
+- **Maintenance Staff:** `marcus.roads@civicpulse.gov`
+- **Operations Admin:** `admin@civicpulse.gov`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Running Tests
+```bash
+npx vitest run
+npx playwright install chromium
+npx playwright test
+```
 
-## Learn More
+## Docker Deployment (PostgreSQL + App)
+```bash
+docker compose up --build -d
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Documentation
+- [Product Specification](docs/PRODUCT_SPEC.md)
+- [Technical Architecture](docs/ARCHITECTURE.md)
+- [API Contracts](docs/API_CONTRACTS.md)
+- [Market Research](docs/MARKET_RESEARCH.md)
+- [Security Assessment](docs/SECURITY_ASSESSMENT.md)
+- [Performance Report](docs/PERFORMANCE_REPORT.md)
+- [15-Agent Task Board](docs/TASK_BOARD.md)
