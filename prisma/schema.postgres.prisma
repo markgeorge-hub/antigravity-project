@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  STAFF
+  ADMIN
+}
+
+enum IssueCategory {
+  POTHOLE
+  STREETLIGHT
+  WATER_LEAK
+  GARBAGE
+  SIDEWALK
+  TRAFFIC_SIGNAL
+  GRAFFITI
+  OTHER
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ReportStatus {
+  SUBMITTED
+  ACKNOWLEDGED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED_PENDING_VERIFICATION
+  RESOLVED
+  CLOSED
+  DUPLICATE
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(CITIZEN)
+  department   String?
+  phone        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions        Session[]
+  reportedIssues  Report[]        @relation("ReporterReports")
+  assignedTasks   Report[]        @relation("AssignedStaffReports")
+  verifiedReports Report[]        @relation("VerifiedByAdminReports")
+  statusChanges   StatusHistory[]
+  notifications   Notification[]
+
+  @@index([role, active])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Report {
+  id                 String        @id @default(cuid())
+  ticketNumber       String        @unique
+  title              String
+  description        String
+  category           IssueCategory @default(OTHER)
+  severity           Severity      @default(MEDIUM)
+  priority           Priority      @default(NORMAL)
+  status             ReportStatus  @default(SUBMITTED)
+  latitude           Float
+  longitude          Float
+  address            String
+  photoUrl           String?
+  completionPhotoUrl String?
+  completionNotes    String?
+
+  aiCategory   IssueCategory?
+  aiConfidence Float?
+  aiReasoning  String?
+  aiSource     String?
+  urgencyScore Int            @default(50)
+
+  isDuplicateFlag Boolean  @default(false)
+  duplicateOfId   String?
+  duplicateOf     Report?  @relation("DuplicateReports", fields: [duplicateOfId], references: [id])
+  duplicates      Report[] @relation("DuplicateReports")
+
+  reporterId   String
+  reporter     User      @relation("ReporterReports", fields: [reporterId], references: [id])
+  assignedToId String?
+  assignedTo   User?     @relation("AssignedStaffReports", fields: [assignedToId], references: [id])
+  assignedAt   DateTime?
+  resolvedAt   DateTime?
+  verifiedById String?
+  verifiedBy   User?     @relation("VerifiedByAdminReports", fields: [verifiedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  history       StatusHistory[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([reporterId])
+  @@index([assignedToId])
+  @@index([createdAt])
+  @@index([latitude, longitude])
+}
+
+model StatusHistory {
+  id          String        @id @default(cuid())
+  reportId    String
+  report      Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  fromStatus  ReportStatus?
+  toStatus    ReportStatus
+  note        String?
+  changedById String
+  changedBy   User          @relation(fields: [changedById], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@index([reportId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportId  String?
+  report    Report?  @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read, createdAt])
+}
